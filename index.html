@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>QR Scanner - Acara</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      text-align: center;
+      padding: 15px;
+      background: #f9f9f9;
+    }
+    h2 {
+      color: #333;
+    }
+    #reader {
+      width: 100%;
+      max-width: 400px;
+      margin: 20px auto;
+      border: 2px solid #ddd;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    #result {
+      margin: 20px 0;
+      padding: 15px;
+      background: white;
+      border-radius: 8px;
+      min-height: 50px;
+      font-size: 18px;
+      word-break: break-all;
+    }
+    button {
+      padding: 12px 24px;
+      font-size: 16px;
+      background: #4CAF50;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    button:disabled {
+      background: #cccccc;
+      cursor: not-allowed;
+    }
+    .info {
+      color: #666;
+      font-size: 14px;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+  <h2>📸 Scan QR Peserta</h2>
+  <p>QR code harus berisi <b>nama peserta</b></p>
+
+  <div id="reader"></div>
+
+  <div id="result">Nama akan muncul di sini setelah scan...</div>
+
+  <button id="copyBtn" onclick="copyText()" disabled>📋 Salin Nama</button>
+
+  <p class="info">Pastikan izin kamera diaktifkan di browser.</p>
+
+  <!-- Load QR Scanner Library dari CDN (butuh internet sekali saat pertama buka) -->
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+
+  <script>
+    let scannedData = "";
+    const resultDiv = document.getElementById("result");
+    const copyBtn = document.getElementById("copyBtn");
+
+    function onScanSuccess(decodedText) {
+      scannedData = decodedText.trim();
+      resultDiv.innerHTML = `<b>Nama:</b> ${scannedData}`;
+      copyBtn.disabled = false;
+      
+      // Hentikan scanning setelah dapat hasil (opsional)
+      if (window.html5QrCode) {
+        window.html5QrCode.stop().catch(err => console.log("Stop scan:", err));
+      }
+    }
+
+    function onScanFailure(error) {
+      // Diam saja, jangan ganggu user
+    }
+
+    // Mulai scanner saat halaman dimuat
+    window.addEventListener("DOMContentLoaded", () => {
+      const qrRegion = document.getElementById("reader");
+      const qrCodeScanner = new Html5Qrcode("reader");
+
+      window.html5QrCode = qrCodeScanner; // simpan global untuk stop nanti
+
+      qrCodeScanner.start(
+        { facingMode: "environment" }, // kamera belakang
+        {
+          fps: 10,
+          qrbox: { width: 250, height: 250 },
+          disableFlip: false
+        },
+        onScanSuccess,
+        onScanFailure
+      ).catch(err => {
+        resultDiv.innerHTML = "❌ Gagal mengakses kamera. Pastikan izin diberikan dan buka via HTTPS atau localhost.";
+        console.error("Kamera error:", err);
+      });
+    });
+
+    function copyText() {
+      if (!scannedData) return;
+      navigator.clipboard.writeText(scannedData).then(() => {
+        alert("✅ Berhasil menyalin: " + scannedData);
+      }).catch(err => {
+        console.error("Gagal salin:", err);
+        // Fallback untuk browser lama
+        const textArea = document.createElement("textarea");
+        textArea.value = scannedData;
+        document.body.appendChild(textArea);
+        textArea.select();
+        document.execCommand("copy");
+        document.body.removeChild(textArea);
+        alert("✅ Nama disalin (fallback).");
+      });
+    }
+  </script>
+</body>
+</html>
